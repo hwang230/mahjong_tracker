@@ -683,7 +683,7 @@
       dealerBonusNote.textContent = t('dealerBonus', {
         name: currentGame.players[currentGame.dealer].name,
         n: currentGame.streak,
-        b: currentGame.streak + 1,
+        b: Score.dealerBonus(currentGame.streak),
       });
     }
 

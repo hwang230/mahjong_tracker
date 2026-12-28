@@ -7,6 +7,10 @@
     return Number.isInteger(n) && n >= 0 && n <= 3;
   }
 
+  function dealerBonus(streak = 0) {
+    return 1 + streak * 2;
+  }
+
   function roundDeltas({ type, winner, discarder, tai, dealer, streak } = {}) {
     if (!VALID_TYPES.has(type)) {
       throw new Error(`Invalid round type: ${type}`);
@@ -34,7 +38,7 @@
       if (!Number.isInteger(safeStreak) || safeStreak < 0 || safeStreak > 99) {
         throw new Error(`Streak must be an integer between 0 and 99, got: ${safeStreak}`);
       }
-      bonus = safeStreak + 1;
+      bonus = dealerBonus(safeStreak);
     }
 
     const taiDeltas = [0, 0, 0, 0];
@@ -188,6 +192,7 @@
   }
 
   const api = {
+    dealerBonus,
     roundDeltas,
     roundAmountDeltas,
     totals,

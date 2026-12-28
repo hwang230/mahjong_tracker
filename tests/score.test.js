@@ -3,6 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  dealerBonus,
   roundDeltas,
   roundAmountDeltas,
   totals,
@@ -25,10 +26,16 @@ test('discard win without dealer: winner +T, discarder -T, base +1/-1', () => {
   assert.equal(sum(res.base), 0);
 });
 
+test('dealerBonus computes 1 + 2 * streak (0->1, 1->3, 2->5)', () => {
+  assert.equal(dealerBonus(0), 1);
+  assert.equal(dealerBonus(1), 3);
+  assert.equal(dealerBonus(2), 5);
+});
+
 test('discard win with dealer bonus applies when dealer wins, discards, and not when uninvolved', () => {
-  // dealer === winner (0), streak 2 => bonus 3, total 6
+  // dealer === winner (0), streak 2 => bonus 5 (1 + 2*2), total 8
   const resWin = roundDeltas({ type: 'discard', winner: 0, discarder: 2, tai: 3, dealer: 0, streak: 2 });
-  assert.deepEqual(resWin, { tai: [6, 0, -6, 0], base: [1, 0, -1, 0] });
+  assert.deepEqual(resWin, { tai: [8, 0, -8, 0], base: [1, 0, -1, 0] });
   assert.equal(sum(resWin.tai), 0);
   assert.equal(sum(resWin.base), 0);
 
@@ -46,9 +53,9 @@ test('discard win with dealer bonus applies when dealer wins, discards, and not 
 });
 
 test('selfdraw win deltas with dealer bonus per payer', () => {
-  // winner 0, dealer 1, streak 1 => bonus 2 for dealer (pays 4), others pay 2; winner gets 8
+  // winner 0, dealer 1, streak 1 => bonus 3 (1 + 1*2) for dealer (pays 5), others pay 2; winner gets 9
   const resNonDealer = roundDeltas({ type: 'selfdraw', winner: 0, tai: 2, dealer: 1, streak: 1 });
-  assert.deepEqual(resNonDealer, { tai: [8, -4, -2, -2], base: [3, -1, -1, -1] });
+  assert.deepEqual(resNonDealer, { tai: [9, -5, -2, -2], base: [3, -1, -1, -1] });
   assert.equal(sum(resNonDealer.tai), 0);
   assert.equal(sum(resNonDealer.base), 0);
 

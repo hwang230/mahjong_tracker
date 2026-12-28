@@ -24,9 +24,9 @@ Let **BASE** be the base amount (底, `≥ $0`, defaults to `$0`), **V** be the 
 
 - **Per-payment formula (TAI mode):** Each payer pays `BASE + (payment TAI × V)`.
 - **Direct `$ Value` mode:** Switch to **$ Value** (金額) in the round sheet to enter a final dollar amount per payer directly (discarder pays that amount; on self-draw each of the 3 others pays that amount). Base and dealer bonus are not added, while dealer rotation and streak still update normally.
-- **Dealer bonus:** Any payment involving the dealer (dealer wins or dealer pays) adds `N + 1` extra TAI. Payments between two non-dealers receive no bonus.
+- **Dealer bonus:** Any payment involving the dealer (dealer wins or dealer pays) adds `1 + 2 × N` extra TAI (streak 0 = 1 TAI, streak 1 = 3 TAI, streak 2 = 5 TAI). Payments between two non-dealers receive no bonus.
 - **Win off a discard:** Only the discarder pays the winner (`1` payment).
-- **Self-draw:** Each of the other three players pays the winner (`3` payments, calculated individually so only the dealer's payment adds `N + 1` TAI when a non-dealer self-draws).
+- **Self-draw:** Each of the other three players pays the winner (`3` payments, calculated individually so only the dealer's payment adds `1 + 2 × N` TAI when a non-dealer self-draws).
 - **Draw:** No money changes hands (`$0` for all players), and the round still increments the round count.
 - **Dealer rotation:** After a dealer win or a draw, the same player stays dealer and streak increases by 1. After a non-dealer win, the dealer rotates to the next seat (East, South, West, North) and streak resets to 0. Both dealer and streak can be manually overridden on the game screen at any time.
 
