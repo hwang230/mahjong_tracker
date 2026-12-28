@@ -219,6 +219,35 @@ h2 {
   opacity: 0.7;
 }
 
+.money-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.money-sub {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.select-input {
+  width: 100%;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--text);
+  padding: 10px 12px;
+  font-size: 1rem;
+  font-family: inherit;
+}
+
+.select-input:focus {
+  outline: none;
+  border-color: var(--gold);
+}
+
 .money-input-wrap {
   display: flex;
   align-items: center;
@@ -338,6 +367,49 @@ h2 {
   gap: 2px;
   min-width: 0;
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.28);
+}
+
+.seat-tile.is-dealer {
+  box-shadow: 0 0 0 3px var(--gold-strong), 0 6px 14px rgba(0, 0, 0, 0.28);
+}
+
+.dealer-badge {
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: var(--gold);
+  color: #1c1507;
+  border-radius: 999px;
+  padding: 1px 7px;
+  line-height: 1.4;
+}
+
+.dealer-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: end;
+  padding: 12px 14px;
+}
+
+.dealer-field,
+.streak-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.stepper-sm .stepper-btn {
+  width: 40px;
+  height: 38px;
+}
+
+.streak-value {
+  min-width: 36px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 1.15rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .seat-west {
@@ -473,6 +545,11 @@ h2 {
   font-size: 0.9rem;
   font-weight: 600;
   color: var(--text);
+}
+
+.round-dealer {
+  font-size: 0.76rem;
+  color: var(--text-muted);
 }
 
 .round-deltas {
@@ -937,7 +1014,8 @@ dialog.sheet::backdrop {
 }
 
 @media (max-width: 360px) {
-  .player-inputs {
+  .player-inputs,
+  .money-fields {
     grid-template-columns: 1fr;
   }
 

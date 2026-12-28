@@ -36,13 +36,19 @@
   const setupForm = document.getElementById('setup-form');
   const setupError = document.getElementById('setup-error');
   const setupHistoryBtn = document.getElementById('setup-history-btn');
+  const baseValueInput = document.getElementById('base-value-input');
   const taiValueInput = document.getElementById('tai-value-input');
+  const startDealerSelect = document.getElementById('start-dealer-select');
 
   const seatEls = [0, 1, 2, 3].map((i) =>
     document.querySelector(`.seat-tile[data-seat="${i}"]`)
   );
   const gameRoundCount = document.getElementById('game-round-count');
   const gameTaiRate = document.getElementById('game-tai-rate');
+  const dealerSelect = document.getElementById('dealer-select');
+  const streakDecBtn = document.getElementById('streak-dec-btn');
+  const streakIncBtn = document.getElementById('streak-inc-btn');
+  const streakValueEl = document.getElementById('streak-value');
   const addRoundBtn = document.getElementById('add-round-btn');
   const undoRoundBtn = document.getElementById('undo-round-btn');
   const roundLogEl = document.getElementById('round-log');
@@ -74,10 +80,25 @@
   const taiDecBtn = document.getElementById('tai-dec-btn');
   const taiIncBtn = document.getElementById('tai-inc-btn');
   const segButtons = Array.from(document.querySelectorAll('.seg-btn'));
+  const dealerBonusNote = document.getElementById('dealer-bonus-note');
   const roundPreview = document.getElementById('round-preview');
   const roundPreviewHint = document.getElementById('round-preview-hint');
 
   // Helpers
+  function normalizeGame(g) {
+    if (!g || typeof g !== 'object') return g;
+    if (typeof g.base !== 'number' || !Number.isFinite(g.base) || g.base < 0) {
+      g.base = 0;
+    }
+    if (!Number.isInteger(g.dealer) || g.dealer < 0 || g.dealer > 3) {
+      g.dealer = 0;
+    }
+    if (!Number.isInteger(g.streak) || g.streak < 0 || g.streak > 99) {
+      g.streak = 0;
+    }
+    return g;
+  }
+
   function showScreen(name) {
     Object.keys(screens).forEach((key) => {
       screens[key].hidden = key !== name;
@@ -144,13 +165,30 @@
       winner: draft.winner,
       discarder: draft.discarder,
       tai: parseDraftTai(),
+      dealer: currentGame ? currentGame.dealer : 0,
+      streak: currentGame ? currentGame.streak : 0,
     };
     try {
-      const deltas = Score.roundDeltas(payload);
-      return { ok: true, deltas, tai: payload.tai };
+      const res = Score.roundDeltas(payload);
+      return { ok: true, deltas: res.tai, baseDeltas: res.base, tai: payload.tai };
     } catch (err) {
       return { ok: false, error: err.message };
     }
+  }
+
+  function populateStartDealerSelect() {
+    const prev = startDealerSelect.value || '0';
+    const defaults = I18n.defaultNames();
+    startDealerSelect.textContent = '';
+    for (let i = 0; i < 4; i++) {
+      const input = setupForm.elements[`player${i}`];
+      const typed = input ? input.value.trim() : '';
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `${WINDS[i]} ${typed || defaults[i]}`;
+      startDealerSelect.appendChild(opt);
+    }
+    startDealerSelect.value = prev;
   }
 
   // Translations
@@ -179,6 +217,8 @@
         input.setAttribute('aria-label', t('playerNameAria', { seat: names[i] }));
       }
     }
+
+    populateStartDealerSelect();
 
     langToggleBtn.textContent = t('langToggle');
     langToggleBtn.setAttribute('aria-label', t('langToggleAria'));
@@ -220,12 +260,19 @@
   });
 
   // Setup Screen
+  for (let i = 0; i < 4; i++) {
+    const input = setupForm.elements[`player${i}`];
+    if (input) {
+      input.addEventListener('input', populateStartDealerSelect);
+    }
+  }
+
   function updateSetupHistoryBadge() {
     const count = Store.loadHistory().length;
     setupHistoryBtn.textContent = count > 0 ? t('historyCount', { n: count }) : t('history');
   }
 
-  function prefillSetup(players, taiValue) {
+  function prefillSetup(players, taiValue, base) {
     for (let i = 0; i < 4; i++) {
       const input = setupForm.elements[`player${i}`];
       if (input) {
@@ -235,6 +282,13 @@
     if (typeof taiValue === 'number' && Number.isFinite(taiValue) && taiValue > 0) {
       taiValueInput.value = String(taiValue);
     }
+    if (typeof base === 'number' && Number.isFinite(base) && base >= 0) {
+      baseValueInput.value = String(base);
+    } else {
+      baseValueInput.value = '0';
+    }
+    startDealerSelect.value = '0';
+    populateStartDealerSelect();
     setupErrorKey = null;
     setupError.hidden = true;
     setupError.textContent = '';
@@ -242,6 +296,17 @@
 
   setupForm.addEventListener('submit', (e) => {
     e.preventDefault();
+    const rawBase = baseValueInput.value.trim();
+    const base = rawBase === '' ? 0 : Number(rawBase);
+
+    if (!Number.isFinite(base) || base < 0) {
+      setupErrorKey = 'errBase';
+      setupError.textContent = t(setupErrorKey);
+      setupError.hidden = false;
+      baseValueInput.focus();
+      return;
+    }
+
     const rawVal = taiValueInput.value.trim();
     const taiValue = Number(rawVal);
 
@@ -263,11 +328,16 @@
       return { name: rawName || defaults[i] };
     });
 
+    const startDealer = Number(startDealerSelect.value);
+
     currentGame = {
       id: makeId(),
       startedAt: new Date().toISOString(),
       endedAt: null,
+      base,
       taiValue,
+      dealer: Number.isInteger(startDealer) && startDealer >= 0 && startDealer <= 3 ? startDealer : 0,
+      streak: 0,
       players,
       rounds: [],
     };
@@ -287,28 +357,80 @@
   function renderGame() {
     if (!currentGame) return;
 
-    const totalsArr = Score.totals(currentGame.rounds);
+    const taiTot = Score.totals(currentGame.rounds);
+    const baseTot = Score.baseTotals(currentGame.rounds);
 
     for (let i = 0; i < 4; i++) {
       const seatEl = seatEls[i];
       const nameEl = seatEl.querySelector('[data-role="name"]');
       const pnlEl = seatEl.querySelector('[data-role="pnl"]');
       const taiEl = seatEl.querySelector('[data-role="tai"]');
+      const dealerEl = seatEl.querySelector('[data-role="dealer"]');
 
-      const money = Score.toMoney(totalsArr[i], currentGame.taiValue);
+      const money = Score.toMoney(taiTot[i], currentGame.taiValue, baseTot[i], currentGame.base);
       nameEl.textContent = currentGame.players[i].name;
       pnlEl.textContent = Score.formatMoney(money);
       pnlEl.className = `seat-pnl ${moneyClass(money)}`;
-      taiEl.textContent = formatTaiUnits(totalsArr[i]);
+      taiEl.textContent = formatTaiUnits(taiTot[i]);
+
+      if (i === currentGame.dealer) {
+        seatEl.classList.add('is-dealer');
+        dealerEl.hidden = false;
+        dealerEl.textContent = currentGame.streak > 0
+          ? `${t('dealerBadge')} ${t('streakShort', { n: currentGame.streak })}`
+          : t('dealerBadge');
+      } else {
+        seatEl.classList.remove('is-dealer');
+        dealerEl.hidden = true;
+        dealerEl.textContent = '';
+      }
     }
 
     const roundCount = currentGame.rounds.length;
     gameRoundCount.textContent = t('round', { n: roundCount });
-    gameTaiRate.textContent = t('rate', { v: formatRate(currentGame.taiValue) });
+    gameTaiRate.textContent = t('rate', {
+      b: formatRate(currentGame.base),
+      v: formatRate(currentGame.taiValue),
+    });
+
+    dealerSelect.textContent = '';
+    for (let i = 0; i < 4; i++) {
+      const opt = document.createElement('option');
+      opt.value = String(i);
+      opt.textContent = `${WINDS[i]} ${currentGame.players[i].name}`;
+      dealerSelect.appendChild(opt);
+    }
+    dealerSelect.value = String(currentGame.dealer);
+
+    streakValueEl.textContent = String(currentGame.streak);
+    streakDecBtn.disabled = currentGame.streak <= 0;
+    streakIncBtn.disabled = currentGame.streak >= 99;
 
     undoRoundBtn.disabled = roundCount === 0;
     renderRoundLog();
   }
+
+  dealerSelect.addEventListener('change', () => {
+    if (!currentGame) return;
+    const next = Number(dealerSelect.value);
+    if (Number.isInteger(next) && next >= 0 && next <= 3) {
+      currentGame.dealer = next;
+      Store.saveCurrent(currentGame);
+      renderGame();
+    }
+  });
+
+  function stepStreak(delta) {
+    if (!currentGame) return;
+    const next = Math.max(0, Math.min(99, currentGame.streak + delta));
+    if (next === currentGame.streak) return;
+    currentGame.streak = next;
+    Store.saveCurrent(currentGame);
+    renderGame();
+  }
+
+  streakDecBtn.addEventListener('click', () => stepStreak(-1));
+  streakIncBtn.addEventListener('click', () => stepStreak(1));
 
   function renderRoundLog() {
     roundLogEl.textContent = '';
@@ -344,8 +466,21 @@
         });
       }
 
+      li.appendChild(summary);
+
+      if (Number.isInteger(round.dealer) && round.dealer >= 0 && round.dealer <= 3) {
+        const dealerLine = document.createElement('div');
+        dealerLine.className = 'round-dealer';
+        dealerLine.textContent = t('logDealer', {
+          name: currentGame.players[round.dealer].name,
+          n: round.streak || 0,
+        });
+        li.appendChild(dealerLine);
+      }
+
       const deltasWrap = document.createElement('div');
       deltasWrap.className = 'round-deltas';
+      const baseDeltas = Array.isArray(round.baseDeltas) ? round.baseDeltas : [0, 0, 0, 0];
 
       if (round.type === 'draw') {
         const pill = document.createElement('span');
@@ -355,8 +490,9 @@
       } else {
         for (let i = 0; i < 4; i++) {
           const d = round.deltas[i];
-          if (d === 0) continue;
-          const money = Score.toMoney(d, currentGame.taiValue);
+          const b = baseDeltas[i] || 0;
+          if (d === 0 && b === 0) continue;
+          const money = Score.toMoney(d, currentGame.taiValue, b, currentGame.base);
           const pill = document.createElement('span');
           pill.className = `delta-pill ${moneyClass(money)}`;
           pill.textContent = `${currentGame.players[i].name} ${Score.formatMoney(money)}`;
@@ -364,7 +500,6 @@
         }
       }
 
-      li.appendChild(summary);
       li.appendChild(deltasWrap);
       roundLogEl.appendChild(li);
     }
@@ -372,7 +507,13 @@
 
   undoRoundBtn.addEventListener('click', () => {
     if (!currentGame || currentGame.rounds.length === 0) return;
-    currentGame.rounds.pop();
+    const popped = currentGame.rounds.pop();
+    if (popped && Number.isInteger(popped.dealer) && popped.dealer >= 0 && popped.dealer <= 3) {
+      currentGame.dealer = popped.dealer;
+      currentGame.streak = Number.isInteger(popped.streak) && popped.streak >= 0 && popped.streak <= 99
+        ? popped.streak
+        : 0;
+    }
     Store.saveCurrent(currentGame);
     renderGame();
   });
@@ -450,6 +591,12 @@
       });
     }
 
+    dealerBonusNote.textContent = t('dealerBonus', {
+      name: currentGame.players[currentGame.dealer].name,
+      n: currentGame.streak,
+      b: currentGame.streak + 1,
+    });
+
     const result = evaluateDraft();
     sheetConfirmBtn.disabled = !result.ok;
 
@@ -458,7 +605,12 @@
       roundPreview.hidden = false;
       roundPreviewHint.hidden = true;
       for (let i = 0; i < 4; i++) {
-        const money = Score.toMoney(result.deltas[i], currentGame.taiValue);
+        const money = Score.toMoney(
+          result.deltas[i],
+          currentGame.taiValue,
+          result.baseDeltas[i],
+          currentGame.base
+        );
         const cell = document.createElement('div');
         cell.className = 'preview-cell';
 
@@ -535,11 +687,23 @@
       winner: isDraw ? null : draft.winner,
       discarder: draft.type === 'discard' ? draft.discarder : null,
       tai: isDraw ? 0 : result.tai,
+      dealer: currentGame.dealer,
+      streak: currentGame.streak,
       deltas: result.deltas,
+      baseDeltas: result.baseDeltas,
       at: new Date().toISOString(),
     };
 
     currentGame.rounds.push(roundRecord);
+    Object.assign(
+      currentGame,
+      Score.nextDealer({
+        dealer: currentGame.dealer,
+        streak: currentGame.streak,
+        type: draft.type,
+        winner: isDraw ? null : draft.winner,
+      })
+    );
     Store.saveCurrent(currentGame);
     renderGame();
     closeRoundDialog();
@@ -634,7 +798,7 @@
 
   // Results Screen
   function renderResults() {
-    const game = viewedResultsGame;
+    const game = normalizeGame(viewedResultsGame);
     if (!game) return;
 
     resultsTitle.textContent = resultsFromHistory ? t('gameResults') : t('finalResults');
@@ -644,11 +808,16 @@
     resultsMeta.textContent = t('resultsMeta', {
       date: dateStr,
       rounds: formatRounds(roundCount),
+      b: formatRate(game.base),
       v: formatRate(game.taiValue),
     });
 
-    const totalsArr = Score.totals(game.rounds);
-    const ranked = Score.rank(game.players, totalsArr);
+    const taiTot = Score.totals(game.rounds);
+    const baseTot = Score.baseTotals(game.rounds);
+    const moneyArr = [0, 1, 2, 3].map((i) =>
+      Score.toMoney(taiTot[i], game.taiValue, baseTot[i], game.base)
+    );
+    const ranked = Score.rank(game.players, moneyArr);
     const seatNames = I18n.defaultNames();
 
     resultsList.textContent = '';
@@ -685,14 +854,14 @@
       const right = document.createElement('div');
       right.className = 'result-right';
 
-      const money = Score.toMoney(entry.tai, game.taiValue);
+      const money = entry.value;
       const moneyEl = document.createElement('div');
       moneyEl.className = `result-money ${moneyClass(money)}`;
       moneyEl.textContent = Score.formatMoney(money);
 
       const taiEl = document.createElement('div');
       taiEl.className = 'result-tai';
-      taiEl.textContent = formatTaiUnits(entry.tai);
+      taiEl.textContent = formatTaiUnits(taiTot[entry.index]);
 
       right.appendChild(moneyEl);
       right.appendChild(taiEl);
@@ -704,7 +873,7 @@
   }
 
   function showResults(game, fromHistory) {
-    viewedResultsGame = game;
+    viewedResultsGame = normalizeGame(game);
     resultsFromHistory = Boolean(fromHistory);
     renderResults();
     showScreen('results');
@@ -712,7 +881,7 @@
 
   newGameBtn.addEventListener('click', () => {
     if (viewedResultsGame) {
-      prefillSetup(viewedResultsGame.players, viewedResultsGame.taiValue);
+      prefillSetup(viewedResultsGame.players, viewedResultsGame.taiValue, viewedResultsGame.base);
     }
     updateSetupHistoryBadge();
     showScreen('setup');
@@ -731,7 +900,8 @@
     historyEmpty.hidden = games.length > 0;
     clearHistoryBtn.disabled = games.length === 0;
 
-    games.forEach((game) => {
+    games.forEach((rawGame) => {
+      const game = normalizeGame(rawGame);
       const li = document.createElement('li');
       const btn = document.createElement('button');
       btn.type = 'button';
@@ -747,28 +917,31 @@
       const rCount = game.rounds.length;
       metaSpan.textContent = t('historyMeta', {
         rounds: formatRounds(rCount),
-        rate: t('perTai', { v: formatRate(game.taiValue) }),
+        rate: t('perTai', { b: formatRate(game.base), v: formatRate(game.taiValue) }),
       });
 
       top.appendChild(dateSpan);
       top.appendChild(metaSpan);
 
-      const totalsArr = Score.totals(game.rounds);
-      const ranked = Score.rank(game.players, totalsArr);
+      const taiTot = Score.totals(game.rounds);
+      const baseTot = Score.baseTotals(game.rounds);
+      const moneyArr = [0, 1, 2, 3].map((i) =>
+        Score.toMoney(taiTot[i], game.taiValue, baseTot[i], game.base)
+      );
+      const ranked = Score.rank(game.players, moneyArr);
       const leader = ranked[0];
-      const leaderMoney = Score.toMoney(leader.tai, game.taiValue);
 
       const winnerRow = document.createElement('div');
       winnerRow.className = 'history-winner';
 
-      if (leader.tai === 0) {
+      if (leader.value === 0) {
         winnerRow.textContent = t('allTied');
       } else {
         const prefix = document.createElement('span');
         prefix.textContent = `🥇 ${leader.name} `;
         const amt = document.createElement('span');
-        amt.className = moneyClass(leaderMoney);
-        amt.textContent = Score.formatMoney(leaderMoney);
+        amt.className = moneyClass(leader.value);
+        amt.textContent = Score.formatMoney(leader.value);
         winnerRow.appendChild(prefix);
         winnerRow.appendChild(amt);
       }
@@ -809,7 +982,7 @@
     updateSetupHistoryBadge();
     const saved = Store.loadCurrent();
     if (saved) {
-      currentGame = saved;
+      currentGame = normalizeGame(saved);
       renderGame();
       showScreen('game');
     } else {

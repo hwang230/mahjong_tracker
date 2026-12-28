@@ -7,13 +7,13 @@
     return Number.isInteger(n) && n >= 0 && n <= 3;
   }
 
-  function roundDeltas({ type, winner, discarder, tai } = {}) {
+  function roundDeltas({ type, winner, discarder, tai, dealer, streak } = {}) {
     if (!VALID_TYPES.has(type)) {
       throw new Error(`Invalid round type: ${type}`);
     }
 
     if (type === 'draw') {
-      return [0, 0, 0, 0];
+      return { tai: [0, 0, 0, 0], base: [0, 0, 0, 0] };
     }
 
     if (!isSeatIndex(winner)) {
@@ -24,6 +24,22 @@
       throw new Error(`TAI must be an integer between 1 and 99, got: ${tai}`);
     }
 
+    const hasDealer = dealer !== null && dealer !== undefined;
+    let bonus = 0;
+    if (hasDealer) {
+      if (!isSeatIndex(dealer)) {
+        throw new Error(`Invalid dealer seat index: ${dealer}`);
+      }
+      const safeStreak = streak === undefined || streak === null ? 0 : streak;
+      if (!Number.isInteger(safeStreak) || safeStreak < 0 || safeStreak > 99) {
+        throw new Error(`Streak must be an integer between 0 and 99, got: ${safeStreak}`);
+      }
+      bonus = safeStreak + 1;
+    }
+
+    const taiDeltas = [0, 0, 0, 0];
+    const baseDeltas = [0, 0, 0, 0];
+
     if (type === 'discard') {
       if (!isSeatIndex(discarder)) {
         throw new Error(`Invalid discarder seat index: ${discarder}`);
@@ -31,16 +47,24 @@
       if (discarder === winner) {
         throw new Error('Discarder cannot be the same player as winner');
       }
-      const deltas = [0, 0, 0, 0];
-      deltas[winner] = tai;
-      deltas[discarder] = -tai;
-      return deltas;
+      const totalTai = tai + (hasDealer && (dealer === winner || dealer === discarder) ? bonus : 0);
+      taiDeltas[winner] += totalTai;
+      taiDeltas[discarder] -= totalTai;
+      baseDeltas[winner] += 1;
+      baseDeltas[discarder] -= 1;
+      return { tai: taiDeltas, base: baseDeltas };
     }
 
     // selfdraw
-    const deltas = [-tai, -tai, -tai, -tai];
-    deltas[winner] = 3 * tai;
-    return deltas;
+    for (let p = 0; p < 4; p++) {
+      if (p === winner) continue;
+      const totalTai = tai + (hasDealer && (dealer === winner || dealer === p) ? bonus : 0);
+      taiDeltas[p] -= totalTai;
+      taiDeltas[winner] += totalTai;
+      baseDeltas[p] -= 1;
+      baseDeltas[winner] += 1;
+    }
+    return { tai: taiDeltas, base: baseDeltas };
   }
 
   function totals(rounds) {
@@ -55,8 +79,20 @@
     return sum;
   }
 
-  function toMoney(taiUnits, value) {
-    const amount = Math.round(taiUnits * value * 100) / 100;
+  function baseTotals(rounds) {
+    const sum = [0, 0, 0, 0];
+    if (!Array.isArray(rounds)) return sum;
+    for (const round of rounds) {
+      if (!round || !Array.isArray(round.baseDeltas)) continue;
+      for (let i = 0; i < 4; i++) {
+        sum[i] += Number(round.baseDeltas[i]) || 0;
+      }
+    }
+    return sum;
+  }
+
+  function toMoney(taiUnits, value, baseUnits = 0, base = 0) {
+    const amount = Math.round((taiUnits * value + baseUnits * base) * 100) / 100;
     return Object.is(amount, -0) || amount === 0 ? 0 : amount;
   }
 
@@ -74,18 +110,27 @@
     return `${sign}$${numStr}`;
   }
 
-  function rank(players, totalsArr) {
-    const safeTotals = Array.isArray(totalsArr) ? totalsArr : [0, 0, 0, 0];
+  function nextDealer({ dealer, streak, type, winner } = {}) {
+    const curDealer = isSeatIndex(dealer) ? dealer : 0;
+    const curStreak = Number.isInteger(streak) && streak >= 0 ? streak : 0;
+    if (type === 'draw' || winner === curDealer) {
+      return { dealer: curDealer, streak: Math.min(99, curStreak + 1) };
+    }
+    return { dealer: (curDealer + 1) % 4, streak: 0 };
+  }
+
+  function rank(players, values) {
+    const safeValues = Array.isArray(values) ? values : [0, 0, 0, 0];
     return players
       .map((player, index) => ({
         index,
         name: player && typeof player.name === 'string' ? player.name : `Player ${index + 1}`,
-        tai: Number(safeTotals[index]) || 0,
+        value: Number(safeValues[index]) || 0,
       }))
-      .sort((a, b) => b.tai - a.tai || a.index - b.index);
+      .sort((a, b) => b.value - a.value || a.index - b.index);
   }
 
-  const api = { roundDeltas, totals, toMoney, formatMoney, rank };
+  const api = { roundDeltas, totals, baseTotals, toMoney, formatMoney, nextDealer, rank };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;

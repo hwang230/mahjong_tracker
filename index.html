@@ -49,22 +49,47 @@
         </div>
 
         <div class="field-group">
-          <label class="section-label" for="tai-value-input" data-i18n="taiValue">Value of 1 TAI ($)</label>
-          <div class="money-input-wrap">
-            <span class="currency-prefix" aria-hidden="true">$</span>
-            <input
-              id="tai-value-input"
-              name="taiValue"
-              type="number"
-              inputmode="decimal"
-              step="any"
-              min="0.01"
-              value="1"
-              placeholder="1.00"
-              required
-            >
+          <div class="money-fields">
+            <div class="money-sub">
+              <label class="section-label" for="base-value-input" data-i18n="baseValue">Base ($)</label>
+              <div class="money-input-wrap">
+                <span class="currency-prefix" aria-hidden="true">$</span>
+                <input
+                  id="base-value-input"
+                  name="base"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0"
+                  value="0"
+                  placeholder="0"
+                >
+              </div>
+            </div>
+            <div class="money-sub">
+              <label class="section-label" for="tai-value-input" data-i18n="taiValue">Value of 1 TAI ($)</label>
+              <div class="money-input-wrap">
+                <span class="currency-prefix" aria-hidden="true">$</span>
+                <input
+                  id="tai-value-input"
+                  name="taiValue"
+                  type="number"
+                  inputmode="decimal"
+                  step="any"
+                  min="0.01"
+                  value="1"
+                  placeholder="1.00"
+                  required
+                >
+              </div>
+            </div>
           </div>
           <p id="setup-error" class="error-text" role="alert" hidden></p>
+        </div>
+
+        <div class="field-group">
+          <label class="section-label" for="start-dealer-select" data-i18n="startDealer">Starting dealer</label>
+          <select id="start-dealer-select" name="startDealer" class="select-input"></select>
         </div>
 
         <button type="submit" class="btn btn-primary btn-block" data-i18n="start">Start Table</button>
@@ -77,6 +102,7 @@
         <div class="table-board" role="region" data-i18n-aria="tableAria" aria-label="Mahjong table">
           <div class="seat-tile seat-west" data-seat="2">
             <span class="seat-wind" aria-hidden="true">西</span>
+            <span class="dealer-badge" data-role="dealer" hidden></span>
             <span class="seat-name" data-role="name">West</span>
             <span class="seat-pnl zero" data-role="pnl">$0</span>
             <span class="seat-tai" data-role="tai">0 TAI</span>
@@ -84,6 +110,7 @@
 
           <div class="seat-tile seat-north" data-seat="3">
             <span class="seat-wind" aria-hidden="true">北</span>
+            <span class="dealer-badge" data-role="dealer" hidden></span>
             <span class="seat-name" data-role="name">North</span>
             <span class="seat-pnl zero" data-role="pnl">$0</span>
             <span class="seat-tai" data-role="tai">0 TAI</span>
@@ -91,11 +118,12 @@
 
           <div class="table-center">
             <span class="center-round" id="game-round-count">Round 0</span>
-            <span class="center-rate" id="game-tai-rate">1 TAI = $1</span>
+            <span class="center-rate" id="game-tai-rate">Base $0 · 1 TAI = $1</span>
           </div>
 
           <div class="seat-tile seat-south" data-seat="1">
             <span class="seat-wind" aria-hidden="true">南</span>
+            <span class="dealer-badge" data-role="dealer" hidden></span>
             <span class="seat-name" data-role="name">South</span>
             <span class="seat-pnl zero" data-role="pnl">$0</span>
             <span class="seat-tai" data-role="tai">0 TAI</span>
@@ -103,9 +131,25 @@
 
           <div class="seat-tile seat-east" data-seat="0">
             <span class="seat-wind" aria-hidden="true">東</span>
+            <span class="dealer-badge" data-role="dealer" hidden></span>
             <span class="seat-name" data-role="name">East</span>
             <span class="seat-pnl zero" data-role="pnl">$0</span>
             <span class="seat-tai" data-role="tai">0 TAI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="dealer-bar card">
+        <label class="dealer-field">
+          <span class="section-label" data-i18n="dealer">Dealer</span>
+          <select id="dealer-select" class="select-input"></select>
+        </label>
+        <div class="streak-field">
+          <span class="section-label" data-i18n="streak">Wins in a row</span>
+          <div class="stepper stepper-sm">
+            <button type="button" id="streak-dec-btn" class="stepper-btn" data-i18n-aria="streakDecAria" aria-label="Decrease streak">&minus;</button>
+            <span id="streak-value" class="streak-value">0</span>
+            <button type="button" id="streak-inc-btn" class="stepper-btn" data-i18n-aria="streakIncAria" aria-label="Increase streak">+</button>
           </div>
         </div>
       </div>
@@ -219,6 +263,7 @@
 
         <div class="preview-box" aria-live="polite">
           <span class="section-label" data-i18n="preview">Round Preview</span>
+          <p id="dealer-bonus-note" class="preview-hint"></p>
           <div id="round-preview" class="preview-grid"></div>
           <p id="round-preview-hint" class="preview-hint" hidden></p>
         </div>

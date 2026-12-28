@@ -20,13 +20,16 @@ A lightweight, dependency-free 4-player Mahjong P&L tracker that runs directly i
 
 ## Payout Rules
 
-Let **T** be the TAI won (whole number from 1 to 99) and **V** be the money value of 1 TAI:
+Let **BASE** be the base amount (底, `≥ $0`, defaults to `$0`), **V** be the value of 1 TAI (`> $0`), **T** be the TAI won (whole number from 1 to 99), and **N** be the dealer's (莊家) consecutive win streak (`0` to `99`):
 
-- **Win off a discard:** Winner receives `+T × V`. Discarder pays `−T × V`. The other two players pay `$0`.
-- **Self-draw:** Each of the other three players pays `−T × V`. Winner receives `+3 × T × V`.
+- **Per-payment formula:** Each payer pays `BASE + (payment TAI × V)`.
+- **Dealer bonus:** Any payment involving the dealer (dealer wins or dealer pays) adds `N + 1` extra TAI. Payments between two non-dealers receive no bonus.
+- **Win off a discard:** Only the discarder pays the winner (`1` payment).
+- **Self-draw:** Each of the other three players pays the winner (`3` payments, calculated individually so only the dealer's payment adds `N + 1` TAI when a non-dealer self-draws).
 - **Draw:** No money changes hands (`$0` for all players), and the round still increments the round count.
+- **Dealer rotation:** After a dealer win or a draw, the same player stays dealer and streak increases by 1. After a non-dealer win, the dealer rotates to the next seat (East, South, West, North) and streak resets to 0. Both dealer and streak can be manually overridden on the game screen at any time.
 
-Totals are tracked as integer TAI deltas and converted to currency only for display (rounded to cents).
+Totals are tracked as integer TAI and base units and converted to currency only for display (rounded to cents).
 
 ## Language
 
