@@ -21,7 +21,7 @@
     type: 'discard',
     winner: null,
     discarder: null,
-    taiRaw: '1',
+    taiRaw: '0',
     amountRaw: '',
   };
 
@@ -596,9 +596,9 @@
     draft.type = 'discard';
     draft.winner = null;
     draft.discarder = null;
-    draft.taiRaw = '1';
+    draft.taiRaw = '0';
     draft.amountRaw = '';
-    taiInput.value = '1';
+    taiInput.value = '0';
     amountInput.value = '';
     renderSheet();
     roundDialog.showModal();
@@ -762,8 +762,8 @@
 
   function stepTai(delta) {
     const parsed = parseDraftTai();
-    const base = Number.isInteger(parsed) ? parsed : 1;
-    const next = Math.max(1, Math.min(99, base + delta));
+    const base = Number.isInteger(parsed) ? parsed : 0;
+    const next = Math.max(0, Math.min(99, base + delta));
     draft.taiRaw = String(next);
     taiInput.value = draft.taiRaw;
     renderSheet();

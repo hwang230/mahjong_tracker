@@ -24,8 +24,8 @@
       throw new Error(`Invalid winner seat index: ${winner}`);
     }
 
-    if (!Number.isInteger(tai) || tai < 1 || tai > 99) {
-      throw new Error(`TAI must be an integer between 1 and 99, got: ${tai}`);
+    if (!Number.isInteger(tai) || tai < 0 || tai > 99) {
+      throw new Error(`TAI must be an integer between 0 and 99, got: ${tai}`);
     }
 
     const hasDealer = dealer !== null && dealer !== undefined;

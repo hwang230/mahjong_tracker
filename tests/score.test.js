@@ -76,12 +76,22 @@ test('draw round returns all zeros and ignores winner/tai', () => {
   assert.deepEqual(resIgnored, { tai: [0, 0, 0, 0], base: [0, 0, 0, 0] });
 });
 
+test('0 additional TAI with dealer streak 1 counts only 3 TAI (no extra +1)', () => {
+  const res = roundDeltas({ type: 'discard', winner: 0, discarder: 2, tai: 0, dealer: 0, streak: 1 });
+  assert.deepEqual(res, { tai: [3, 0, -3, 0], base: [1, 0, -1, 0] });
+  assert.equal(sum(res.tai), 0);
+
+  const resSelf = roundDeltas({ type: 'selfdraw', winner: 0, tai: 0, dealer: 0, streak: 1 });
+  assert.deepEqual(resSelf, { tai: [9, -3, -3, -3], base: [3, -1, -1, -1] });
+  assert.equal(sum(resSelf.tai), 0);
+});
+
 test('roundDeltas throws on invalid inputs including dealer and streak', () => {
   assert.throws(() => roundDeltas({ type: 'discard', winner: 1, discarder: 1, tai: 2 }));
   assert.throws(() => roundDeltas({ type: 'discard', winner: 0, tai: 2 }));
   assert.throws(() => roundDeltas({ type: 'discard', winner: 0, discarder: null, tai: 2 }));
 
-  assert.throws(() => roundDeltas({ type: 'selfdraw', winner: 0, tai: 0 }));
+  assert.throws(() => roundDeltas({ type: 'selfdraw', winner: 0, tai: -1 }));
   assert.throws(() => roundDeltas({ type: 'selfdraw', winner: 0, tai: 1.5 }));
   assert.throws(() => roundDeltas({ type: 'selfdraw', winner: 0, tai: 100 }));
   assert.throws(() => roundDeltas({ type: 'discard', winner: 0, discarder: 1, tai: -2 }));
