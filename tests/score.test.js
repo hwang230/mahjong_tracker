@@ -4,8 +4,10 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
   roundDeltas,
+  roundAmountDeltas,
   totals,
   baseTotals,
+  centsTotals,
   toMoney,
   formatMoney,
   nextDealer,
@@ -139,6 +141,43 @@ test('nextDealer rotates dealer and updates streak', () => {
   assert.deepEqual(nextDealer({ dealer: 3, streak: 2, type: 'selfdraw', winner: 1 }), { dealer: 0, streak: 0 });
   // streak caps at 99
   assert.deepEqual(nextDealer({ dealer: 0, streak: 99, type: 'selfdraw', winner: 0 }), { dealer: 0, streak: 99 });
+});
+
+test('roundAmountDeltas calculates direct per-payer cents for discard, selfdraw, draw', () => {
+  const d1 = roundAmountDeltas({ type: 'discard', winner: 0, discarder: 2, amount: 12.5 });
+  assert.deepEqual(d1, [1250, 0, -1250, 0]);
+  assert.equal(sum(d1), 0);
+
+  const d2 = roundAmountDeltas({ type: 'selfdraw', winner: 1, amount: 5 });
+  assert.deepEqual(d2, [-500, 1500, -500, -500]);
+  assert.equal(sum(d2), 0);
+
+  const d3 = roundAmountDeltas({ type: 'draw' });
+  assert.deepEqual(d3, [0, 0, 0, 0]);
+
+  assert.throws(() => roundAmountDeltas({ type: 'discard', winner: 0, discarder: 0, amount: 5 }));
+  assert.throws(() => roundAmountDeltas({ type: 'discard', winner: 0, discarder: 1, amount: 0 }));
+  assert.throws(() => roundAmountDeltas({ type: 'selfdraw', winner: 0, amount: -3 }));
+  assert.throws(() => roundAmountDeltas({ type: 'selfdraw', winner: 0, amount: NaN }));
+});
+
+test('centsTotals and toMoney combine TAI, base, and direct cents accurately', () => {
+  const rounds = [
+    { deltas: [3, 0, -3, 0], baseDeltas: [1, 0, -1, 0] }, // TAI round, missing centsDeltas
+    { deltas: [0, 0, 0, 0], baseDeltas: [0, 0, 0, 0], centsDeltas: [-500, 1500, -500, -500] },
+  ];
+  const taiSum = totals(rounds);
+  const baseSum = baseTotals(rounds);
+  const centsSum = centsTotals(rounds);
+  assert.deepEqual(centsSum, [-500, 1500, -500, -500]);
+  // Player 0: 3*2 + 1*5 - $5 = $6
+  assert.equal(toMoney(taiSum[0], 2, baseSum[0], 5, centsSum[0]), 6);
+  // Player 1: $15
+  assert.equal(toMoney(taiSum[1], 2, baseSum[1], 5, centsSum[1]), 15);
+  // Player 2: -3*2 - 1*5 - $5 = -$16
+  assert.equal(toMoney(taiSum[2], 2, baseSum[2], 5, centsSum[2]), -16);
+  // Player 3: -$5
+  assert.equal(toMoney(taiSum[3], 2, baseSum[3], 5, centsSum[3]), -5);
 });
 
 test('rank sorts descending by value and preserves seat order on ties', () => {

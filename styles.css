@@ -878,7 +878,21 @@ dialog.sheet::backdrop {
   gap: 3px;
 }
 
-.seg-btn {
+.field-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.segmented-sm {
+  grid-template-columns: repeat(2, auto);
+  border-radius: 9px;
+  padding: 2px;
+}
+
+.seg-btn,
+.mode-btn {
   border: 0;
   border-radius: 8px;
   padding: 9px 6px;
@@ -889,7 +903,14 @@ dialog.sheet::backdrop {
   cursor: pointer;
 }
 
-.seg-btn.is-active {
+.mode-btn {
+  padding: 5px 10px;
+  font-size: 0.78rem;
+  border-radius: 7px;
+}
+
+.seg-btn.is-active,
+.mode-btn.is-active {
   background: var(--gold);
   color: #1c1507;
 }

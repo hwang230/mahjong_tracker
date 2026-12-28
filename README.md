@@ -22,7 +22,8 @@ A lightweight, dependency-free 4-player Mahjong P&L tracker that runs directly i
 
 Let **BASE** be the base amount (底, `≥ $0`, defaults to `$0`), **V** be the value of 1 TAI (`> $0`), **T** be the TAI won (whole number from 1 to 99), and **N** be the dealer's (莊家) consecutive win streak (`0` to `99`):
 
-- **Per-payment formula:** Each payer pays `BASE + (payment TAI × V)`.
+- **Per-payment formula (TAI mode):** Each payer pays `BASE + (payment TAI × V)`.
+- **Direct `$ Value` mode:** Switch to **$ Value** (金額) in the round sheet to enter a final dollar amount per payer directly (discarder pays that amount; on self-draw each of the 3 others pays that amount). Base and dealer bonus are not added, while dealer rotation and streak still update normally.
 - **Dealer bonus:** Any payment involving the dealer (dealer wins or dealer pays) adds `N + 1` extra TAI. Payments between two non-dealers receive no bonus.
 - **Win off a discard:** Only the discarder pays the winner (`1` payment).
 - **Self-draw:** Each of the other three players pays the winner (`3` payments, calculated individually so only the dealer's payment adds `N + 1` TAI when a non-dealer self-draws).

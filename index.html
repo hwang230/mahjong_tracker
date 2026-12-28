@@ -245,8 +245,14 @@
         </div>
 
         <div class="sheet-field" id="tai-field">
-          <label class="section-label" for="tai-input" data-i18n="taiWon">TAI Won</label>
-          <div class="stepper">
+          <div class="field-header-row">
+            <label class="section-label" id="value-input-label" for="tai-input" data-i18n="taiWon">TAI Won</label>
+            <div class="segmented segmented-sm" role="radiogroup" data-i18n-aria="inputMode" aria-label="Input Mode">
+              <button type="button" class="mode-btn is-active" data-mode="tai" aria-pressed="true" data-i18n="modeTai">TAI</button>
+              <button type="button" class="mode-btn" data-mode="amount" aria-pressed="false" data-i18n="modeAmount">$ Value</button>
+            </div>
+          </div>
+          <div id="tai-input-wrap" class="stepper">
             <button type="button" id="tai-dec-btn" class="stepper-btn" data-i18n-aria="taiDecAria" aria-label="Decrease TAI">&minus;</button>
             <input
               id="tai-input"
@@ -258,6 +264,17 @@
               value="1"
             >
             <button type="button" id="tai-inc-btn" class="stepper-btn" data-i18n-aria="taiIncAria" aria-label="Increase TAI">+</button>
+          </div>
+          <div id="amount-input-wrap" class="money-input-wrap" hidden>
+            <span class="currency-prefix" aria-hidden="true">$</span>
+            <input
+              id="amount-input"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0.01"
+              placeholder="10"
+            >
           </div>
         </div>
 

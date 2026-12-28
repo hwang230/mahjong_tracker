@@ -67,6 +67,51 @@
     return { tai: taiDeltas, base: baseDeltas };
   }
 
+  function roundAmountDeltas({ type, winner, discarder, amount } = {}) {
+    if (!VALID_TYPES.has(type)) {
+      throw new Error(`Invalid round type: ${type}`);
+    }
+
+    if (type === 'draw') {
+      return [0, 0, 0, 0];
+    }
+
+    if (!isSeatIndex(winner)) {
+      throw new Error(`Invalid winner seat index: ${winner}`);
+    }
+
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || amount <= 0) {
+      throw new Error(`Amount must be a number greater than 0, got: ${amount}`);
+    }
+
+    const cents = Math.round(amount * 100);
+    if (cents <= 0) {
+      throw new Error(`Amount must be at least $0.01, got: ${amount}`);
+    }
+
+    const centsDeltas = [0, 0, 0, 0];
+
+    if (type === 'discard') {
+      if (!isSeatIndex(discarder)) {
+        throw new Error(`Invalid discarder seat index: ${discarder}`);
+      }
+      if (discarder === winner) {
+        throw new Error('Discarder cannot be the same player as winner');
+      }
+      centsDeltas[winner] = cents;
+      centsDeltas[discarder] = -cents;
+      return centsDeltas;
+    }
+
+    // selfdraw
+    for (let p = 0; p < 4; p++) {
+      if (p === winner) continue;
+      centsDeltas[p] = -cents;
+      centsDeltas[winner] += cents;
+    }
+    return centsDeltas;
+  }
+
   function totals(rounds) {
     const sum = [0, 0, 0, 0];
     if (!Array.isArray(rounds)) return sum;
@@ -91,8 +136,20 @@
     return sum;
   }
 
-  function toMoney(taiUnits, value, baseUnits = 0, base = 0) {
-    const amount = Math.round((taiUnits * value + baseUnits * base) * 100) / 100;
+  function centsTotals(rounds) {
+    const sum = [0, 0, 0, 0];
+    if (!Array.isArray(rounds)) return sum;
+    for (const round of rounds) {
+      if (!round || !Array.isArray(round.centsDeltas)) continue;
+      for (let i = 0; i < 4; i++) {
+        sum[i] += Number(round.centsDeltas[i]) || 0;
+      }
+    }
+    return sum;
+  }
+
+  function toMoney(taiUnits, value, baseUnits = 0, base = 0, centsUnits = 0) {
+    const amount = Math.round((taiUnits * value + baseUnits * base) * 100 + centsUnits) / 100;
     return Object.is(amount, -0) || amount === 0 ? 0 : amount;
   }
 
@@ -130,7 +187,17 @@
       .sort((a, b) => b.value - a.value || a.index - b.index);
   }
 
-  const api = { roundDeltas, totals, baseTotals, toMoney, formatMoney, nextDealer, rank };
+  const api = {
+    roundDeltas,
+    roundAmountDeltas,
+    totals,
+    baseTotals,
+    centsTotals,
+    toMoney,
+    formatMoney,
+    nextDealer,
+    rank,
+  };
 
   if (typeof module !== 'undefined' && module.exports) {
     module.exports = api;
