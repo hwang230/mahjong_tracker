@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Mahjong Tracker</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="app">
+    <div class="app-bar">
+      <button type="button" id="lang-toggle" class="lang-toggle">繁中</button>
+    </div>
+
+    <!-- SETUP SCREEN -->
+    <section id="setup" class="screen" aria-labelledby="setup-title">
+      <header class="top-bar">
+        <div class="brand">
+          <span class="brand-tile" aria-hidden="true">中</span>
+          <div>
+            <h1 id="setup-title" data-i18n="appTitle">Mahjong Tracker</h1>
+            <p class="subtitle" data-i18n="subtitle">4-Player TAI &amp; P&amp;L</p>
+          </div>
+        </div>
+        <button type="button" id="setup-history-btn" class="btn btn-ghost" data-i18n="history">History</button>
+      </header>
+
+      <form id="setup-form" class="card setup-card" novalidate>
+        <div class="field-group">
+          <h2 class="section-label" data-i18n="players">Players</h2>
+          <div class="player-inputs">
+            <label class="seat-input">
+              <span class="wind-badge" aria-hidden="true">東</span>
+              <input type="text" name="player0" maxlength="20" placeholder="East" autocomplete="off" aria-label="East player name">
+            </label>
+            <label class="seat-input">
+              <span class="wind-badge" aria-hidden="true">南</span>
+              <input type="text" name="player1" maxlength="20" placeholder="South" autocomplete="off" aria-label="South player name">
+            </label>
+            <label class="seat-input">
+              <span class="wind-badge" aria-hidden="true">西</span>
+              <input type="text" name="player2" maxlength="20" placeholder="West" autocomplete="off" aria-label="West player name">
+            </label>
+            <label class="seat-input">
+              <span class="wind-badge" aria-hidden="true">北</span>
+              <input type="text" name="player3" maxlength="20" placeholder="North" autocomplete="off" aria-label="North player name">
+            </label>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="section-label" for="tai-value-input" data-i18n="taiValue">Value of 1 TAI ($)</label>
+          <div class="money-input-wrap">
+            <span class="currency-prefix" aria-hidden="true">$</span>
+            <input
+              id="tai-value-input"
+              name="taiValue"
+              type="number"
+              inputmode="decimal"
+              step="any"
+              min="0.01"
+              value="1"
+              placeholder="1.00"
+              required
+            >
+          </div>
+          <p id="setup-error" class="error-text" role="alert" hidden></p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-block" data-i18n="start">Start Table</button>
+      </form>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game" class="screen" hidden data-i18n-aria="gameAria" aria-label="Active game">
+      <div class="table-wrap">
+        <div class="table-board" role="region" data-i18n-aria="tableAria" aria-label="Mahjong table">
+          <div class="seat-tile seat-west" data-seat="2">
+            <span class="seat-wind" aria-hidden="true">西</span>
+            <span class="seat-name" data-role="name">West</span>
+            <span class="seat-pnl zero" data-role="pnl">$0</span>
+            <span class="seat-tai" data-role="tai">0 TAI</span>
+          </div>
+
+          <div class="seat-tile seat-north" data-seat="3">
+            <span class="seat-wind" aria-hidden="true">北</span>
+            <span class="seat-name" data-role="name">North</span>
+            <span class="seat-pnl zero" data-role="pnl">$0</span>
+            <span class="seat-tai" data-role="tai">0 TAI</span>
+          </div>
+
+          <div class="table-center">
+            <span class="center-round" id="game-round-count">Round 0</span>
+            <span class="center-rate" id="game-tai-rate">1 TAI = $1</span>
+          </div>
+
+          <div class="seat-tile seat-south" data-seat="1">
+            <span class="seat-wind" aria-hidden="true">南</span>
+            <span class="seat-name" data-role="name">South</span>
+            <span class="seat-pnl zero" data-role="pnl">$0</span>
+            <span class="seat-tai" data-role="tai">0 TAI</span>
+          </div>
+
+          <div class="seat-tile seat-east" data-seat="0">
+            <span class="seat-wind" aria-hidden="true">東</span>
+            <span class="seat-name" data-role="name">East</span>
+            <span class="seat-pnl zero" data-role="pnl">$0</span>
+            <span class="seat-tai" data-role="tai">0 TAI</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="game-actions">
+        <button type="button" id="add-round-btn" class="btn btn-primary btn-block" data-i18n="addRound">+ Round</button>
+      </div>
+
+      <div class="log-panel">
+        <div class="log-header">
+          <h2 class="section-label" data-i18n="roundLog">Round Log</h2>
+          <button type="button" id="undo-round-btn" class="btn btn-ghost btn-sm" disabled data-i18n="undo">Undo last</button>
+        </div>
+        <ul id="round-log" class="round-log" aria-live="polite"></ul>
+        <p id="round-log-empty" class="empty-hint" data-i18n="logEmpty">No rounds played yet. Tap + Round to log one.</p>
+      </div>
+
+      <footer class="end-dock">
+        <button
+          type="button"
+          id="end-game-btn"
+          class="end-btn"
+          style="--p: 0"
+          aria-describedby="end-btn-hint"
+        >
+          <span class="end-fill" aria-hidden="true"></span>
+          <span class="end-content">
+            <span class="end-label" data-i18n="endLabel">END</span>
+            <span class="end-hint" id="end-btn-hint" data-i18n="endHint">Hold 3s to end</span>
+          </span>
+        </button>
+      </footer>
+    </section>
+
+    <!-- RESULTS SCREEN -->
+    <section id="results" class="screen" hidden aria-labelledby="results-title">
+      <header class="top-bar">
+        <div>
+          <h1 id="results-title">Final Results</h1>
+          <p id="results-meta" class="subtitle"></p>
+        </div>
+        <button type="button" id="results-history-btn" class="btn btn-ghost" data-i18n="history">History</button>
+      </header>
+
+      <ol id="results-list" class="results-list"></ol>
+
+      <div class="results-actions">
+        <button type="button" id="new-game-btn" class="btn btn-primary btn-block" data-i18n="newGame">New Game</button>
+      </div>
+    </section>
+
+    <!-- HISTORY SCREEN -->
+    <section id="history" class="screen" hidden aria-labelledby="history-title">
+      <header class="top-bar">
+        <div class="top-bar-left">
+          <button type="button" id="history-back-btn" class="btn btn-ghost btn-sm" data-i18n="back">Back</button>
+          <h1 id="history-title" data-i18n="history">History</h1>
+        </div>
+        <button type="button" id="clear-history-btn" class="btn btn-danger-ghost btn-sm" data-i18n="clearHistory">Clear history</button>
+      </header>
+
+      <ul id="history-list" class="history-list"></ul>
+      <p id="history-empty" class="empty-hint" hidden data-i18n="historyEmpty">No finished games saved yet.</p>
+    </section>
+  </main>
+
+  <!-- ROUND ENTRY BOTTOM SHEET -->
+  <dialog id="round-dialog" class="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-inner">
+      <header class="sheet-header">
+        <h2 id="sheet-title" data-i18n="sheetTitle">Log Round</h2>
+        <button type="button" id="sheet-close-btn" class="btn btn-ghost btn-sm" data-i18n="close" data-i18n-aria="close" aria-label="Close">Close</button>
+      </header>
+
+      <div class="sheet-body">
+        <div class="sheet-field" id="winner-field">
+          <span class="section-label" data-i18n="winner">Winner</span>
+          <div id="winner-chips" class="chip-grid" role="group" data-i18n-aria="winner" aria-label="Winner"></div>
+        </div>
+
+        <div class="sheet-field">
+          <span class="section-label" data-i18n="winType">Win Type</span>
+          <div class="segmented" role="radiogroup" data-i18n-aria="winType" aria-label="Win Type">
+            <button type="button" class="seg-btn is-active" data-type="discard" aria-pressed="true" data-i18n="typeDiscard">Discard</button>
+            <button type="button" class="seg-btn" data-type="selfdraw" aria-pressed="false" data-i18n="typeSelfdraw">Self-draw</button>
+            <button type="button" class="seg-btn" data-type="draw" aria-pressed="false" data-i18n="typeDraw">Draw</button>
+          </div>
+        </div>
+
+        <div class="sheet-field" id="discarder-field">
+          <span class="section-label" data-i18n="discarder">Discarder</span>
+          <div id="discarder-chips" class="chip-grid" role="group" data-i18n-aria="discarder" aria-label="Discarder"></div>
+        </div>
+
+        <div class="sheet-field" id="tai-field">
+          <label class="section-label" for="tai-input" data-i18n="taiWon">TAI Won</label>
+          <div class="stepper">
+            <button type="button" id="tai-dec-btn" class="stepper-btn" data-i18n-aria="taiDecAria" aria-label="Decrease TAI">&minus;</button>
+            <input
+              id="tai-input"
+              type="number"
+              inputmode="numeric"
+              min="1"
+              max="99"
+              step="1"
+              value="1"
+            >
+            <button type="button" id="tai-inc-btn" class="stepper-btn" data-i18n-aria="taiIncAria" aria-label="Increase TAI">+</button>
+          </div>
+        </div>
+
+        <div class="preview-box" aria-live="polite">
+          <span class="section-label" data-i18n="preview">Round Preview</span>
+          <div id="round-preview" class="preview-grid"></div>
+          <p id="round-preview-hint" class="preview-hint" hidden></p>
+        </div>
+      </div>
+
+      <footer class="sheet-footer">
+        <button type="button" id="sheet-cancel-btn" class="btn btn-ghost" data-i18n="cancel">Cancel</button>
+        <button type="button" id="sheet-confirm-btn" class="btn btn-primary" disabled data-i18n="confirm">Confirm</button>
+      </footer>
+    </div>
+  </dialog>
+
+  <script src="score.js"></script>
+  <script src="storage.js"></script>
+  <script src="i18n.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
